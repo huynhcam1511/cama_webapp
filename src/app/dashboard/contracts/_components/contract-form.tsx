@@ -1106,12 +1106,30 @@ const DEFAULT_GIFTS = "Tặng kèm 1 ảnh lớn 60x90, 10 ảnh để bàn và 
                             <input 
                               type="text" 
                               placeholder="0"
-                              value={item.price === 0 ? "0" : new Intl.NumberFormat("vi-VN").format(item.price)} 
+                              inputMode="numeric"
+                              value={item.price === 0 ? "" : new Intl.NumberFormat("vi-VN").format(item.price)}
                               onChange={(e) => {
-                                const raw = e.target.value.replace(/\D/g, "");
-                                const updated = [...services];
-                                updated[idx].price = raw === "" ? 0 : Number(raw);
-                                setServices(updated);
+                                const input = e.currentTarget;
+                                const digitsBeforeCaret = input.value
+                                  .slice(0, input.selectionStart ?? input.value.length)
+                                  .replace(/\D/g, "").length;
+                                const raw = input.value.replace(/\D/g, "");
+                                const price = raw === "" ? 0 : Number(raw);
+                                if (!Number.isSafeInteger(price)) return;
+                                const formatted = price === 0 ? "" : new Intl.NumberFormat("vi-VN").format(price);
+
+                                // Keep the caret after the same digits when grouping dots change.
+                                let caret = 0;
+                                let digits = 0;
+                                while (caret < formatted.length && digits < digitsBeforeCaret) {
+                                  if (/\d/.test(formatted[caret])) digits++;
+                                  caret++;
+                                }
+                                input.value = formatted;
+                                input.setSelectionRange(caret, caret);
+                                setServices(current => current.map((service, index) =>
+                                  index === idx ? { ...service, price } : service
+                                ));
                               }} 
                               className="w-full bg-transparent border-b border-slate-200 focus:border-amber-500 rounded-none px-1 py-1 text-[12px] text-right outline-none font-mono text-slate-700 font-medium" 
                             />
